@@ -71,7 +71,9 @@ const PrintpaySlip = () => {
                      </tbody>
                    </table>
                    <div className='text-center'>
-                     <button>Print PaySlip</button>
+                     <button className='btn-primary print:hidden' onClick={()=> window.print()}>
+                      Print PaySlip
+                     </button>
                    </div>
            </div>
     </div>
