@@ -3,15 +3,10 @@
 //Login for employee and admin
 //POST /api/auth/login
 
-import { User } from "lucide-react";
 import User from "../models/Users.js";
-import bcrypt, { hash } from "bcrypt"
+import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- */
 
 export const login = async (req,res) => {
     try {
@@ -26,11 +21,11 @@ export const login = async (req,res) => {
             return res.status(401).json({error: "Invalid Credentials"});
          }
          
-         if (role_type="admin" && user.role !=="ADMIN"){
+         if (role_type==="admin" && user.role !=="ADMIN"){
             return res.status(401).json({error: "Not authorize as admin"});
          }
 
-         if (role_type="employee" && user.role !=="EMPLOYEE"){
+         if (role_type==="employee" && user.role !=="EMPLOYEE"){
             return res.status(401).json({error: "Not authorize as employee"});
          }
 
@@ -51,7 +46,8 @@ export const login = async (req,res) => {
 
     } catch (error) {
 
-      console.error("Login error :",error);
+     return res.status(500).json({error: "Internal server error"
+     });
         
     }
 }
@@ -77,7 +73,7 @@ export const changePassword = async (req,res) => {
        const isValid = await bcrypt.compare(currentPassword,user.password);
        if (!isValid) return res.status(400).json({error:"Current Password is incorrect"});
        const hashed =   await bcrypt.hash(newPassword,10);
-       await User.findByIdAndUpdate(session.userId,{password:hash})
+       await User.findByIdAndUpdate(session.userId,{password:hashed});
        return res.json({success : true});
    } catch (error) {
       return res.status(500).json({ error: "Failure to change password" });

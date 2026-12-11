@@ -3,18 +3,18 @@ import { DEPARTMENTS } from "../constants/departements.js";
 
 const employeeSchema = new mongoose.Schema(
     {
-        userId:{type:mongoose.Schema.Types.ObjectId,ref "User",required:true,unique:true},
+        userId:{type:mongoose.Schema.Types.ObjectId,ref: "User",required:true,unique:true},
         password:{type:String,required:true},
-        role:{type:String,enum:{"ADMIN","EMPLOYEE"},default:"EMPLOYEE"}
-        firtname:{type:String,required:true},
-        lastname:{type:String,required:true},
+        role:{type:String,enum:["ADMIN","EMPLOYEE"],default:"EMPLOYEE"},
+        firstName:{type:String,required:true},
+        lastName:{type:String,required:true},
         email:{type:String,required:true},
         phone:{type:String,required:true},
         position:{type:String,required:true},
         basicSalary:{type:Number,default:0},
         allowances:{type:Number,default:0},
         deductions:{type:Number,default:0},
-        employeeStatus:{type:String,enum: ["ACTIVE","INACTIVE"],defaule:"ACTIVE"},
+        employeeStatus:{type:String,enum: ["ACTIVE","INACTIVE"],default:"ACTIVE"},
         joinDate :{type:Date,required:true},
         isDeleted :{type:Boolean,default:false},
         bio:{type:String,required:""},

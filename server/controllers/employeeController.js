@@ -1,6 +1,6 @@
-import Employee from "../models/Employee";
+import Employee from "../models/Employee.js";
 import bcrypt from "bcrypt";
-import User from "../models/User.js";
+import User from "../models/Users.js";
 
 //Get employees
 //GET /api/employees
@@ -10,7 +10,7 @@ export const getEmployees = async (req,res)=>{
         const where = {};
         if (departement) where.departement = departement;
         
-        const employees = (await Employee.find(where)).toSorted ((createAat:-1)).populate("userId","email role").lean();
+        const employees = (await Employee.find(where)).sort(({createdAt:-1})).populate("userId","email role").lean();
 
         const result = employees.map((emp)=>({
                 ...emp,
@@ -31,7 +31,7 @@ export const createEmployee = async (req,res) => {
         departement,basicSalary,allowances,deductions,joinDate,
         password,role,bio} = req.body;
 
-        if(!emai || !password || !firstName || !lastName){
+        if(!email || !password || !firstName || !lastName){
             return res.status(400).json({error:"Missing required field"})
         }
 
@@ -42,11 +42,11 @@ export const createEmployee = async (req,res) => {
             role: role || "EMPLOYEE"
         })
 
-        const Employee = await Employee.create({
+        const employee = await Employee.create({
 
             userId : user._id,
             firstName,
-            lastname,
+            lastName,
             email,
             phone,
             position,
@@ -61,8 +61,8 @@ export const createEmployee = async (req,res) => {
         return res.status(201).json({success : true,employee})
 
     } catch (error) {
-        if (error.code === 1100){
-            return Res.status(400).json({error : "Email already exsist" })
+        if (error.code === 11000){
+            return res.status(400).json({error : "Email already exsist" })
         }
 
         console.error("Create employee error:",error)
@@ -79,14 +79,14 @@ export const updateEmployee = async (req,res) => {
         departement,basicSalary,allowances,deductions,
         password,role,bio,employmentStatus} = req.body;
 
-        const employee = await Employee.findByid(id);
+        const employee = await Employee.findById(id);
 
         if(!employee) return res.status(404).json({error : "Error employee not found"})    
 
         
         await Employee.findByIdAndUpdate(id,{
             firstName,
-            lastname,
+            lastName,
             email,
             phone,
             position,
@@ -103,13 +103,13 @@ export const updateEmployee = async (req,res) => {
         if (role) userUpdate.role = role;
         if (password) userUpdate.password = await bcrypt.hash(password,10);
         
-        await user.findByIdAndUpdate(employee.userId,userUpdate)
+        await User.findByIdAndUpdate(employee.userId,userUpdate)
 
         return res.json({success:true})
   
     } catch (error) {
-        if (error.code === 1100){
-            return Res.status(400).json({error : "Email already exsist" })
+        if (error.code === 11000){
+            return res.status(400).json({error : "Email already exsist" })
         }
 
            return res.status(500).json({error : "Failed to Update employee"});
@@ -122,7 +122,7 @@ export const updateEmployee = async (req,res) => {
 export const deleteEmployee = async (req,res) => {
     try {
         const {id} = req.params;
-        const employee = await Employee.findByid(id)
+        const employee = await Employee.findById(id);
         if (!employee) return res.status(404).json({error :"Employee not found"});
 
         employee.isDeleted = true;

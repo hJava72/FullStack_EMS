@@ -1,57 +1,138 @@
 import Employee from "../models/Employee.js";
+import Attendance from "../models/Attendance.js";
 
-//Clock In/Out for employees
-//POST /api/attendance
+// Clock In / Clock Out for employees
+// POST /api/attendance
 
-export const clockInOut = async (req,res) => {
+export const clockInOut = async (req, res) => {
     try {
-         const session = req.session;
-         const employee = await Employee.findOne({ userId: session.userId });
-         if (!employee) return res.status(404).json({ error: "Employee not found" });
-        
-        if(employee.isDeleted)
-            return res.status(403).json({ error: "Your account is deactivated, you cannot clock in/out.", });
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Set time to midnight for comparison
+        const session = req.session;
 
-        const existing  = await Attendance.findOne({ employeeId: employee._id, date: today, });
-        
+        // Get employee
+        const employee = await Employee.findOne({
+            userId: session.userId
+        });
+
+        if (!employee) {
+            return res.status(404).json({
+                error: "Employee not found"
+            });
+        }
+
+        // Check employee status
+        if (employee.isDeleted || employee.employeeStatus === "INACTIVE") {
+            return res.status(403).json({
+                error: "Your account is deactivated, you cannot clock in/out."
+            });
+        }
+
+        // Current date and time
+        const now = new Date();
+
+        // Set date to midnight
+        const today = new Date(now);
+        today.setHours(0, 0, 0, 0);
+
+        // Find today's attendance
+        const existing = await Attendance.findOne({
+            employeeId: employee._id,
+            date: today
+        });
+
+        // =================================
+        // CHECK IN
+        // =================================
+
         if (!existing) {
-            const isLate = today.getHours() >= 9 && today.getMinutes() > 0; // Assuming 9 AM is the late threshold
+
+            // Late threshold: 09:00 AM
+            const isLate = now.getHours() >= 9;
+
             const attendance = await Attendance.create({
                 employeeId: employee._id,
                 date: today,
-                checkin : now,
-                status: isLate ? "LATE" : "PRESENT"})
-                
-                return res.json({ success: true, type:"CHECK_IN", data : attendance });
-        } else if (existing && !existing.checkout) {
+                checkin: now,
+                status: isLate ? "LATE" : "PRESENT"
+            });
+
+            return res.json({
+                success: true,
+                type: "CHECK_IN",
+                data: attendance
+            });
+        }
+
+        // =================================
+        // CHECK OUT
+        // =================================
+
+        else if (!existing.checkout) {
+
             const checkInTime = new Date(existing.checkin).getTime();
+
             const diffMs = now.getTime() - checkInTime;
-            const diffHours = diffMs / (1000 * 60 * 60); // Convert milliseconds to hours
 
+            // Convert milliseconds to hours
+            const diffHours = diffMs / (1000 * 60 * 60);
+
+            if (diffHours < 0) {
+                return res.status(400).json({
+                    error: "Invalid check-out time"
+                });
+            }
+
+            const workingHours = parseFloat(
+                diffHours.toFixed(2)
+            );
+
+            // Calculate day type
+            let dayType;
+
+            if (workingHours >= 8) {
+                dayType = "Full Day";
+            }
+            else if (workingHours >= 6) {
+                dayType = "Three Quarter Day";
+            }
+            else if (workingHours >= 4) {
+                dayType = "Half Day";
+            }
+            else {
+                dayType = "Quarter Day";
+            }
+
+            // Save check-out
             existing.checkout = now;
-           //Calculate working hours and day type
-            const workingHours = parseFloat(diffHours.toFixed(2));
-            let dayType = "Half day";
-            if (workingHours >= 8) dayType = "Full Day";
-            else if (workingHours >= 6) dayType = "Three Quarter Day";
-            else if (workingHours >= 4) dayType = "Half day";
-            else if dayType = "Quarter Day";
-
             existing.workingHours = workingHours;
             existing.dayType = dayType;
 
             await existing.save();
-            return res.json({ success: true, type:"CHECK_OUT", data : existing });
-        } else {
-            return res.status(400).json({ error: "You have already checked out for today." });
+
+            return res.json({
+                success: true,
+                type: "CHECK_OUT",
+                data: existing
+            });
         }
+
+        // =================================
+        // ALREADY CHECKED OUT
+        // =================================
+
+        else {
+            return res.status(400).json({
+                error: "You have already checked out for today."
+            });
+        }
+
     } catch (error) {
-        console.error(error);
-        return res.status(500).json({ error: "Internal server error" });
+        console.error("Clock In/Out error:", error);
+
+        return res.status(500).json({
+            error: "Internal server error"
+        });
     }
-}
+};
 
 //Get attendance for employees
 //GET /api/attendance
